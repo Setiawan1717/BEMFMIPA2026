@@ -182,6 +182,13 @@ window.FC_BSO = {
       // Halaman khusus FS2T (Alur Riset, Kelas Publikasi, Klinik Naskah, Bank Ide Riset, Keuntungan) ada di fs2t/app.js, datanya di fs2t/riset.js
       sembunyikan: ["galeri", "pengumuman", "daftar"],
       cta: { teks: "Lihat alur riset", href: "#/alur" },
+      tema: "biru", // warna awal; bisa diganti pengurus di panel → Tema & Warna
+      // Kegiatan berjenis "kelas" yang diisi di Kalender panel ikut tampil di halaman Kelas Publikasi
+      umum: {
+        menuKhusus: "Riset & Publikasi",
+        berandaSembunyikan: ["khas"], // sudah diwakili bagian Alur Riset dari fs2t/app.js
+        jenisKegiatan: [{ id: "kegiatan", label: "Kegiatan", gaya: "lembut" }, { id: "kelas", label: "Kelas Publikasi", gaya: "utama" }, { id: "rapat", label: "Rapat", gaya: "garis" }]
+      },
       fokus: [
         { judul: "Belajar", isi: "Kelas Publikasi sebulan sekali dan konten Riset 101 di Instagram: cara menulis, memilih jurnal, sampai submit." },
         { judul: "Didampingi", isi: "Klinik Naskah membantu mengecek naskahmu dan mencarikan jurnal tujuan yang sesuai. Kami mendampingi, bukan menuliskan." },
