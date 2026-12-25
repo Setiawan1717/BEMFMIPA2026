@@ -153,7 +153,7 @@
     const semua = rows.filter((a) => a.jenis !== "libur"), liburan = rows.filter((a) => a.jenis === "libur");
     const JENIS = ctx.umum.jenis.filter((j) => j.id !== "libur");
     const jenis = (a) => JENIS.find((j) => j.id === a.jenis) || { id: a.jenis, label: a.jenis || "Kegiatan" };
-    const dot = (j) => `<span class="kh-dot" aria-hidden="true"${/^#[0-9a-f]{6}$/i.test(j.warna || "") ? ` style="background:${j.warna}"` : ""}></span>`;
+    const dot = (j) => `<span class="kh-dot" aria-hidden="true"${/^#[0-9a-f]{6}$/i.test(j.warna || "") ? ` style="background:${j.warna}"` : j.gaya === "utama" ? "" : ' style="background:var(--muted)"'}></span>`;
     const akhir = (a) => a.tanggal_selesai || a.tanggal;
     if (!bulanAktif) {
       const now = new Date(), kini = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
