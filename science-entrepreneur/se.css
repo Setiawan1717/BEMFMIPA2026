@@ -74,3 +74,7 @@
 .se-saldo-bar b { display: block; font-size: 1.5rem; font-weight: 800; color: var(--cream); }
 .se-produk .btn:disabled { opacity: .45; cursor: not-allowed; }
 @media (max-width: 859px) { .se-akun-grid { grid-template-columns: 1fr; } .se-saldo { max-width: 420px; } }
+
+/* ---- Ringkasan panel ---- */
+.se-ringkasan { margin-bottom: 28px; }
+.umum .bso-toolbar > .chip { align-self: center; }

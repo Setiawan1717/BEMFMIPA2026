@@ -8,7 +8,8 @@
      #/member      → info & daftar member (ormawa/pribadi)
      #/akun        → Akun Saya: saldo poin + tombol Tukar poin, ubah data diri, pesanan, riwayat poin
      #/tukar-poin  → katalog barang sewa dengan harga dalam poin (tidak tampil di menu)
-   Tab panel admin khusus SE:
+   Beranda, Tentang, Kalender, panel, dan Tema & Warna memakai dashboard umum (assets/js/bso-umum*.js).
+   Menu panel khusus SE (grup Unit Usaha; jumlah yang menunggu juga tampil di Ringkasan):
      Pesanan → tandai lunas (poin cashback 10% otomatis) atau batalkan
      Member  → tandai kartu lunas (aktif + 15.000 poin), tolak, sesuaikan poin
    Galeri, Pengumuman, dan Daftar disembunyikan lewat `sembunyikan` di assets/js/bso-config.js.
@@ -364,6 +365,8 @@
      PANEL ADMIN SE
      ================================================================= */
   let fPesanan = "menunggu", fMember = "menunggu";
+  // Gambar ulang tab beserta menunya, supaya angka lencana ikut berubah (kerangka panel mendengarkan hashchange)
+  const muatUlangPanel = () => window.dispatchEvent(new HashChangeEvent("hashchange"));
   const pills = (opsi, aktif, n, attr) => `<div class="pills">${opsi.map(([s, t]) => `<button class="pill" type="button" ${attr}="${s}" aria-pressed="${s === aktif}">${t} (${n(s)})</button>`).join("")}</div>`;
 
   async function admPesanan(el, ctx) {
@@ -379,7 +382,7 @@
         <div class="sub">${E(r.nama || "(tanpa nama)")}${m ? ` · <b>${E(m.kode)}</b>` : " · bukan member"} · ${E((UNIT[r.unit] || {}).singkat || r.unit)} · ${r.bayar === "poin" ? `<b>${poin(r.total)} poin</b>` : rp(r.total)}${r.tanggal ? " · mulai " + E(r.tanggal) : ""} · ${E(FC.fmtDateTime(r.created_at))}</div></button>`; }).join("")
         : `<div class="empty"><p>Tidak ada pesanan${fPesanan ? " dengan status ini" : ""}.</p></div>`}</div>`;
     el.querySelectorAll("[data-f]").forEach((x) => x.onclick = () => { fPesanan = x.dataset.f; admPesanan(el, ctx); });
-    el.querySelectorAll("[data-id]").forEach((x) => x.onclick = () => { const r = rows.find((p) => String(p.id) === x.dataset.id); detailPesanan(ctx, r, mOf(r.user_id), () => admPesanan(el, ctx)); });
+    el.querySelectorAll("[data-id]").forEach((x) => x.onclick = () => { const r = rows.find((p) => String(p.id) === x.dataset.id); detailPesanan(ctx, r, mOf(r.user_id), muatUlangPanel); });
   }
 
   function detailPesanan(ctx, r, m, done) {
@@ -435,7 +438,7 @@
         <div class="sub">${E(TIPE[r.tipe].judul)}${r.kode ? " · " + E(r.kode) : ""}${r.status === "aktif" ? ` · <b>${poin(r.saldo)} poin</b>` : ""} · ${E(r.whatsapp)} · ${E(FC.fmtDateTime(r.created_at))}</div></button>`).join("")
         : `<div class="empty"><p>Tidak ada member${fMember ? " dengan status ini" : ""}.</p></div>`}</div>`;
     el.querySelectorAll("[data-f]").forEach((x) => x.onclick = () => { fMember = x.dataset.f; admMember(el, ctx); });
-    el.querySelectorAll("[data-id]").forEach((x) => x.onclick = () => detailMember(ctx, rows.find((m) => String(m.id) === x.dataset.id), () => admMember(el, ctx)));
+    el.querySelectorAll("[data-id]").forEach((x) => x.onclick = () => detailMember(ctx, rows.find((m) => String(m.id) === x.dataset.id), muatUlangPanel));
   }
 
   async function detailMember(ctx, m, done) {
@@ -480,16 +483,33 @@
     }
   }
 
+  /* ---------- Ringkasan panel: pesanan & member yang perlu ditindaklanjuti ---------- */
+  const jmlTunggu = (rows) => rows.filter((r) => r.status === "menunggu").length;
+  const awalBulan = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); };
+
+  async function ringkasanSE(el, ctx) {
+    let pesanan, member;
+    try { [pesanan, member] = await Promise.all([api(ctx).listPesanan(), api(ctx).listMember()]); }
+    catch (e) { el.innerHTML = `<div class="sec-h"><h2>Unit Usaha</h2></div><p class="error-text se-ringkasan">Data pesanan dan member belum bisa dimuat: ${E(e.message)}</p>`; return; }
+    const tunggu = pesanan.filter((p) => p.status === "menunggu"), aktif = member.filter((m) => m.status === "aktif");
+    const omzet = pesanan.filter((p) => p.status === "lunas" && p.bayar === "uang" && p.selesai_at && new Date(p.selesai_at) >= awalBulan()).reduce((a, p) => a + p.total, 0);
+    const kpi = [["cards", tunggu.length, "Pesanan menunggu", "pesanan"], ["user", jmlTunggu(member), "Member menunggu", "member"], ["users", aktif.length, "Member aktif", "member"], ["wallet", rp(omzet), "Lunas bulan ini", "pesanan"]];
+    el.innerHTML = `<div class="sec-h"><h2>Unit Usaha</h2><a class="hl" href="#/pesanan">Buka pesanan</a></div>
+      <div class="kpis">${kpi.map(([i, n, l, t]) => `<a class="stat" href="#/${t}"><div><b>${E(n)}</b><span>${E(l)}</span></div>${FC.icon(i)}</a>`).join("")}</div>
+      ${tunggu.length ? `<div class="row-list se-ringkasan">${tunggu.slice(0, 3).map((p) => `<a class="row clickable" href="#/pesanan"><span class="row-top"><b>${E(p.produk)} · ${E(p.jumlah)} ${E(p.satuan || "")}</b>${chip(ST_PESANAN, p.status)}</span><span class="sub">${E(p.nama || "(tanpa nama)")} · ${p.bayar === "poin" ? poin(p.total) + " poin" : rp(p.total)} · ${E(FC.fmtDateTime(p.created_at))}</span></a>`).join("")}</div>` : ""}`;
+  }
+
   FC.bsoExt = {
     publik: [
-      { id: "unit-usaha", judul: "Unit Usaha", sub: `${(K.unit || []).length} unit · cashback ${persen}% poin`, penuh: true, render: hUnitUsaha },
-      { id: "member", judul: "Member", sub: "Kartu member & poin SE", penuh: true, render: hMember },
-      { id: "akun", judul: "Akun Saya", sub: "Saldo poin, data diri, pesanan", penuh: true, render: hAkun },
+      { id: "unit-usaha", judul: "Unit Usaha", sub: `${(K.unit || []).length} unit · cashback ${persen}% poin`, ikon: "wallet", penuh: true, render: hUnitUsaha },
+      { id: "member", judul: "Member", sub: "Kartu member & poin SE", ikon: "cards", penuh: true, render: hMember },
+      { id: "akun", judul: "Akun Saya", sub: "Saldo poin, data diri, pesanan", ikon: "user", penuh: true, render: hAkun },
       { id: "tukar-poin", judul: "Tukar Poin", menu: false, penuh: true, render: hTukarPoin }
     ],
     admin: [
-      { id: "pesanan", judul: "Pesanan", render: admPesanan },
-      { id: "member", judul: "Member", render: admMember }
-    ]
+      { id: "pesanan", judul: "Pesanan", ikon: "cards", grup: "Unit Usaha", lencana: async (ctx) => jmlTunggu(await api(ctx).listPesanan()), render: admPesanan },
+      { id: "member", judul: "Member", ikon: "wallet", grup: "Unit Usaha", lencana: async (ctx) => jmlTunggu(await api(ctx).listMember()), render: admMember }
+    ],
+    ringkasan: ringkasanSE
   };
 })();

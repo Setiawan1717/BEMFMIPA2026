@@ -19,6 +19,8 @@
   let D = null;
   const ctx = { slug: SLUG, root: ROOT, bso: null, info: null, user: null, profil: null, akses: [], admin: false };
   const ext = () => FC.bsoExt || {};
+  // Dashboard umum (bso-umum.js). Hanya aktif di folder yang memuat berkasnya; tanpa itu semua berjalan seperti biasa.
+  const U = window.FC_UMUM && ctx.slug ? window.FC_UMUM : null;
 
   const STATUS = { menunggu: ["Menunggu", "warn"], diterima: ["Diterima", ""], ditolak: ["Ditolak", "gray"] };
   const chipStatus = (s) => { const [t, c] = STATUS[s] || [s, "gray"]; return `<span class="chip ${c}">${E(t)}</span>`; };
@@ -36,6 +38,7 @@
       const dbInfo = await D.getBso(SLUG).catch(() => null);
       ctx.info = Object.assign({ pendaftaran_buka: false, pendaftaran_info: "" }, dbInfo || {});
       ctx.deskripsi = (dbInfo && dbInfo.deskripsi) || (ctx.bso && ctx.bso.deskripsi) || "";
+      if (U) await U.muat();
     }
   }
   let refreshing = null; // gabungkan panggilan yang datang bersamaan (mis. setelah masuk)
@@ -109,7 +112,8 @@
     if (now < a) return "akan";
     return now < akhir ? "berjalan" : "selesai";
   }
-  const data = () => { const b = ctx.bso || {}; const c = D && D.mode === "demo" && window.FC_BSO_CONTOH ? (window.FC_BSO_CONTOH[SLUG] || {}) : {}; return Object.assign({}, c, Object.fromEntries(Object.entries(b).filter(([, v]) => v && (!Array.isArray(v) || v.length)))); };
+  const data = () => (U ? U.data(dataAwal()) : dataAwal());
+  const dataAwal = () => { const b = ctx.bso || {}; const c = D && D.mode === "demo" && window.FC_BSO_CONTOH ? (window.FC_BSO_CONTOH[SLUG] || {}) : {}; return Object.assign({}, c, Object.fromEntries(Object.entries(b).filter(([, v]) => v && (!Array.isArray(v) || v.length)))); };
   const contohTag = () => (D && D.mode === "demo" && window.FC_BSO_CONTOH && window.FC_BSO_CONTOH[SLUG] ? ' <span class="contoh-tag">CONTOH</span>' : "");
   const foto = (src, alt, cls) => { const u = FC.imgUrl(src); return u ? `<img class="${cls || ""}" src="${E(u)}" alt="${E(alt || "")}" loading="lazy">` : ""; };
   const avatar = (p) => foto(p.foto, p.nama) || `<span class="bso-ava">${E(FC.initials(p.nama))}</span>`;
@@ -125,20 +129,21 @@
     ];
     // s.penuh = true → bagian khusus menggambar seluruh halaman sendiri (boleh pakai ctx.ui.judulHal)
     // s.menu = false → halaman tidak tampil di menu & kartu Beranda (tetap bisa dibuka lewat #/id)
-    (ext().publik || []).forEach((s) => list.push({ id: s.id, judul: s.judul, sub: s.sub, menu: s.menu, render: (el) => {
+    (ext().publik || []).forEach((s) => list.push({ id: s.id, judul: s.judul, sub: s.sub, menu: s.menu, ikon: s.ikon, khas: true, render: (el) => {
       if (!s.penuh) el.innerHTML = `<section class="bso-page"><div class="wrap" data-ext></div></section>`;
       try { s.render(s.penuh ? el : el.querySelector("[data-ext]"), ctx); } catch (e) { console.error(e); el.innerHTML = `<p class="error-text">${E(e.message)}</p>`; }
     } }));
     list.push({ id: "daftar", judul: "Daftar", render: hDaftar });
-    return list.filter((h) => h.ada !== false && (!h.id || tampil(h.id)));
+    const jadi = list.filter((h) => h.ada !== false && (!h.id || tampil(h.id)));
+    return U ? U.halaman(jadi) : jadi;
   }
   const rute = () => (location.hash.match(/^#\/([\w-]*)/) || [, ""])[1];
   const href = (id) => "#/" + id;
 
   function pasangNav(list, aktif) {
     const nav = document.getElementById("bsoNav");
-    const link = (h) => `<a href="${href(h.id)}"${h.id === aktif ? ' aria-current="page"' : ""}>${E(h.judul)}</a>`;
-    if (nav) nav.innerHTML = list.map(link).join("");
+    const link = (h) => `<a href="${E(h.href || href(h.id))}"${h.id === aktif ? ' aria-current="page"' : ""}>${E(h.judul)}</a>`;
+    if (U) U.nav(list, aktif); else if (nav) nav.innerHTML = list.map(link).join("");
     const header = document.querySelector(".bso-header .wrap");
     if (header && !document.getElementById("bsoBurger")) {
       header.insertAdjacentHTML("beforeend", `<button class="burger bso-burger" id="bsoBurger" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="bsoMobile"><span></span><span></span><span></span></button>`);
@@ -362,6 +367,7 @@
   }
 
   function renderFooterBso() {
+    if (U) { U.footer(); return; }
     const f = document.querySelector(".site-footer .wrap");
     if (!f || f.querySelector(".bso-lain")) return;
     const lain = REG.daftar.filter((x) => x.slug !== SLUG);
@@ -430,7 +436,9 @@
      ================================================================= */
   let tab = "pendaftaran";
   function renderAdmin() {
-    const b = ctx.bso;
+    const b = ctx.bso, panelUmum = !!(U && U.admin && ctx.user && ctx.admin);
+    body.classList.toggle("umum-panel", panelUmum); // sembunyikan header & footer situs saat panel baru tampil
+    if (panelUmum) { U.admin(app); return; }
     if (!ctx.user) {
       app.innerHTML = `<section class="bso-adm"><div class="wrap" style="max-width:480px"><span class="eyebrow">Panel admin</span><h1 style="margin:10px 0 20px">${E(b.nama)}</h1><div class="form-card">${formMasuk()}</div></div></section>`;
       pasangMasuk(app);
@@ -593,6 +601,7 @@
     D = await FC.ready;
     ctx.D = D;
     ctx.ui = { judulHal, waLink, kontakHtml: () => kontakHtml(data()), data, contohTag, demo: D.mode === "demo" };
+    if (U) U.mulai(ctx, { foto, data, halaman, judulHal, fmtTgl, waLink, tampil, linkAksesLain, admPendaftaran, admPengumuman });
     try { const s = await D.getSettings(); if (s && s.tampilan) FC.applyTheme(s.tampilan.warna, s.tampilan.font); } catch (e) { /* pakai warna bawaan */ }
     await muatKonteks();
     renderAuth();
