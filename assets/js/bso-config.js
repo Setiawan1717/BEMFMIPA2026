@@ -57,6 +57,8 @@ window.FC_BSO = {
       // Halaman bawaan yang tidak dipakai SE (diganti Unit Usaha & Member di science-entrepreneur/app.js)
       sembunyikan: ["galeri", "pengumuman", "daftar"],
       cta: { teks: "Lihat unit usaha", href: "#/unit-usaha" },
+      tema: "hijau", // warna awal; bisa diganti pengurus di panel → Tema & Warna
+      umum: { menuKhusus: "Usaha & Member" },
       pertanyaan: [
         { name: "motivasi", label: "Kenapa kamu ingin bergabung?", type: "textarea", wajib: true },
         { name: "ide_usaha", label: "Ide usaha berbasis sains yang ingin kamu kembangkan (opsional)", type: "textarea" }
