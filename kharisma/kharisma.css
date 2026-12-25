@@ -1,5 +1,4 @@
 /* Kharisma — gaya khusus halaman Gabung, Ngaji Sains, Agenda, Fun Fact (hanya dimuat di folder ini) */
-:root { --kh-sains: var(--lime); --kh-online: #8FD3FF; --kh-ff: #FFB86B; --kh-ramadhan: #F49AC1; --kh-lain: var(--muted); }
 
 .kh-ikon { width: 42px; height: 42px; border-radius: 12px; display: inline-grid; place-items: center; color: var(--lime); background: color-mix(in srgb, var(--lime) 10%, transparent); border: 1px solid var(--line-2); flex: none; }
 .kh-ikon svg { width: 20px; height: 20px; }
@@ -25,11 +24,7 @@
 /* Agenda */
 .kh-bulan { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .kh-bulan h2 { font-size: clamp(1.4rem, 3.4vw, 1.9rem); min-width: 9.5ch; text-align: center; }
-.kh-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--kh-lain); margin-right: 6px; vertical-align: middle; flex: none; }
-.kh-dot.ngaji-sains, .kh-ev.ngaji-sains .dot { background: var(--kh-sains); }
-.kh-dot.ngaji-online, .kh-ev.ngaji-online .dot { background: var(--kh-online); }
-.kh-dot.fun-fact, .kh-ev.fun-fact .dot { background: var(--kh-ff); }
-.kh-dot.ramadhan, .kh-ev.ramadhan .dot { background: var(--kh-ramadhan); }
+.kh-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--lime); margin-right: 6px; vertical-align: middle; flex: none; }
 .kh-kal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .kh-kal-head { font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); text-align: center; padding: 4px 0; }
 .kh-hari { min-height: 104px; padding: 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--glass); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -37,11 +32,10 @@
 .kh-hari .tgl { font-size: .82rem; font-weight: 700; color: var(--muted); }
 .kh-hari.hari-ini { border-color: var(--lime); }
 .kh-hari.hari-ini .tgl { color: var(--ink); background: var(--grad); border-radius: 999px; width: 24px; height: 24px; display: grid; place-items: center; }
-.kh-hari.libur, .kh-libur-swatch { background: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 6px, transparent 6px 12px); }
+.kh-hari.libur, .kh-libur-swatch { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text) 8%, transparent) 0 6px, transparent 6px 12px); }
 .kh-libur-lbl { font-size: .68rem; color: var(--warn); font-weight: 600; }
-.kh-ev { display: flex; align-items: center; gap: 0; width: 100%; padding: 3px 6px; border-radius: 8px; border: 0; background: rgba(255,255,255,.05); color: var(--text); font: inherit; font-size: .74rem; text-align: left; cursor: pointer; min-width: 0; }
+.kh-ev { display: flex; align-items: center; gap: 0; width: 100%; padding: 3px 6px; border-radius: 8px; border: 0; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: inherit; font-size: .74rem; text-align: left; cursor: pointer; min-width: 0; }
 .kh-ev:hover, .kh-ev:focus-visible { background: color-mix(in srgb, var(--lime) 14%, transparent); }
-.kh-ev .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; margin-right: 6px; background: var(--kh-lain); }
 .kh-ev .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kh-libur-ket { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .86rem; }
 .kh-libur-swatch { width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--line-2); flex: none; }
@@ -75,7 +69,7 @@
   .kh-hari .tgl { font-size: .74rem; }
   .kh-libur-lbl { display: none; }
   .kh-ev { width: auto; padding: 4px; background: none; justify-content: center; }
-  .kh-ev .dot { margin: 0; width: 8px; height: 8px; }
+  .kh-ev .kh-dot { margin: 0; width: 8px; height: 8px; }
   .kh-ev .t { display: none; }
   .kh-list-item { padding: 12px 14px; gap: 12px; }
 }

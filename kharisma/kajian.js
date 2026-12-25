@@ -11,11 +11,14 @@
        tempat, materi: "link slide/catatan", rekaman: "link video" }
      Tanpa tanggal → tampil sebagai "Rencana tema".
 
-   agenda: kegiatan di kalender (Ngaji Sains, Ngaji Online, Fun Fact, Ramadhan, lainnya)
+   agenda: TIDAK WAJIB. Jadwal sebaiknya diisi pengurus lewat panel admin, menu Kalender.
+     Yang ditulis di sini ikut tampil di kalender, tapi tidak bisa diubah dari panel.
+     (Ngaji Sains, Ngaji Online, Fun Fact, Ramadhan, lainnya)
      { judul, jenis: "ngaji-sains" | "ngaji-online" | "fun-fact" | "ramadhan" | "lain",
        tanggal, jam, selesai: "16.30", tempat, format, isi, link }
 
    libur: masa libur kegiatan (UTS, UAS) → diarsir di kalender
+     (bisa juga lewat panel: menu Kalender, jenis Libur)
      { judul: "UTS", mulai: "2027-03-22", selesai: "2027-03-27" }
 
    funFact: konten Fun Fact MIPA yang sudah tayang di Instagram

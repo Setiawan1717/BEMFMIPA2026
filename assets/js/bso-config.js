@@ -72,6 +72,18 @@ window.FC_BSO = {
       // Halaman khusus Kharisma (Ngaji Sains, Agenda, Fun Fact) ada di kharisma/app.js, datanya di kharisma/kajian.js
       sembunyikan: ["galeri", "pengumuman", "daftar"],
       cta: { teks: "Lihat agenda", href: "#/agenda" },
+      tema: "hijau",
+      umum: {
+        kalenderHref: "#/agenda",
+        menuKhusus: "Kajian & Agenda",
+        jenisKegiatan: [
+          { id: "ngaji-sains", label: "Ngaji Sains", gaya: "utama" },
+          { id: "ngaji-online", label: "Ngaji Online", gaya: "lembut", warna: "#8FD3FF" },
+          { id: "fun-fact", label: "Fun Fact MIPA", gaya: "lembut", warna: "#FFB86B" },
+          { id: "ramadhan", label: "Program Ramadhan", gaya: "lembut", warna: "#F49AC1" },
+          { id: "kegiatan", label: "Kegiatan lain", gaya: "lembut", warna: "#C9BFFF" }
+        ]
+      },
       fokus: [
         { judul: "Kajian sains dan iman", isi: "Ngaji Sains dan Ngaji Online: membahas ayat-ayat kauniyah bersama ustadz dan dosen MIPA, plus tajwid dan sejarah Islam." },
         { judul: "Konten kreatif", isi: "Fun Fact MIPA di Instagram: fakta seputar MIPA dari sudut pandang Islam dan kisah ilmuwan Muslim di tiap bidang." },

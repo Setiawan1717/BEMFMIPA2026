@@ -5,9 +5,11 @@
 
    Halaman publik khusus Kharisma:
      #/ngaji-sains  → arsip & rencana tema Ngaji Sains (filter bidang + cari)
-     #/agenda       → kalender kegiatan bulanan + simpan ke Google Calendar
+     #/agenda       → kalender kegiatan bulanan + simpan ke Google Calendar.
+                      Isinya dari panel pengurus (menu Kalender), ditambah agenda & libur di kajian.js
      #/fun-fact     → Fun Fact MIPA (konten IG) + tokoh ilmuwan Muslim
-   Isi semua halaman di atas diatur di kharisma/kajian.js.
+   Isi Ngaji Sains dan Fun Fact diatur di kharisma/kajian.js.
+   Jenis kegiatan & warnanya diatur di bso-config.js (umum.jenisKegiatan).
    Teks identitas dan program kerja ada di assets/js/bso-config.js.
 
    Setiap render(el, ctx) menerima:
@@ -27,7 +29,7 @@
     const ngaji = (K.ngajiSains || []).map((x, i) => (!x.tanggal && c && c.ngajiTanggal && c.ngajiTanggal[i]
       ? Object.assign({}, x, { tanggal: c.ngajiTanggal[i], format: x.format || "Hybrid", pemateri: x.pemateri || ["Contoh: Ustadz Fulan", "Contoh: Dosen " + x.bidang] }, c.ngajiTanggal[i] < hariIni() ? { materi: "#", rekaman: "#" } : {})
       : x));
-    return { ngaji, agenda: pilih("agenda"), libur: pilih("libur"), funFact: pilih("funFact"), contoh: !!c && !(K.agenda || []).length };
+    return { ngaji, agenda: pilih("agenda"), libur: pilih("libur"), funFact: pilih("funFact") };
   }
 
   const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
@@ -40,14 +42,13 @@
   const hariNama = (s) => { const d = keTgl(s); return d ? ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][d.getDay()] : ""; };
   const tautan = (u) => (u === "#" ? "#" : FC.safeUrl(u));
 
-  const JENIS = {
-    "ngaji-sains": { judul: "Ngaji Sains", ikon: "spark" },
-    "ngaji-online": { judul: "Ngaji Online", ikon: "book" },
-    "fun-fact": { judul: "Fun Fact MIPA", ikon: "camera" },
-    ramadhan: { judul: "Program Ramadhan", ikon: "heart" },
-    lain: { judul: "Lainnya", ikon: "cal" }
-  };
-  const jenis = (a) => JENIS[a.jenis] ? a.jenis : "lain";
+  // Agenda & libur dari kajian.js, digabung ke Kalender dashboard (baca-saja di panel)
+  const HALAMAN = { "ngaji-sains": "#/ngaji-sains", "fun-fact": "#/fun-fact" };
+  function kegiatanKajian(ctx) {
+    const S = sumber(ctx);
+    return S.agenda.map((a) => Object.assign({}, a, { jenis: !a.jenis || a.jenis === "lain" ? "kegiatan" : a.jenis, href: HALAMAN[a.jenis] || "" }))
+      .concat(S.libur.map((l) => ({ judul: l.judul, jenis: "libur", tanggal: l.mulai, tanggal_selesai: l.selesai })));
+  }
 
   /* =================================================================
      NGAJI SAINS
@@ -111,80 +112,95 @@
      ================================================================= */
   let bulanAktif = null, fJenis = "";
   function linkGCal(a) {
-    const tg = a.tanggal.replace(/-/g, "");
+    const tg = a.tanggal.replace(/-/g, ""), sampai = a.tanggal_selesai || a.tanggal;
     const jam = (j) => (j ? String(j).replace(/[.:]/g, "").padEnd(4, "0") + "00" : "");
     let dates;
     if (a.jam) {
       const mulai = jam(a.jam);
-      let akhir = jam(a.selesai);
+      let akhir = jam(a.jam_selesai);
       if (!akhir) { const h = Math.min(23, parseInt(mulai.slice(0, 2), 10) + 1); akhir = pad(h) + mulai.slice(2); }
-      dates = `${tg}T${mulai}/${tg}T${akhir}`;
+      dates = `${tg}T${mulai}/${sampai.replace(/-/g, "")}T${akhir}`;
     } else {
-      const b = keTgl(a.tanggal); b.setDate(b.getDate() + 1);
+      const b = keTgl(sampai); b.setDate(b.getDate() + 1);
       dates = `${tg}/${iso(b).replace(/-/g, "")}`;
     }
     const p = new URLSearchParams({ action: "TEMPLATE", text: a.judul + " · Kharisma", dates, ctz: "Asia/Jakarta", details: [a.isi, a.link ? "Tautan: " + a.link : ""].filter(Boolean).join("\n"), location: a.tempat || "" });
     return "https://calendar.google.com/calendar/render?" + p.toString();
   }
-  function detailAgenda(a) {
-    const j = JENIS[jenis(a)], link = FC.safeUrl(a.link);
-    FC.openModal(`<span class="eyebrow">${E(j.judul)}</span><h2>${E(a.judul)}</h2>
-      <dl class="kv"><dt>Tanggal</dt><dd>${E(hariNama(a.tanggal))}, ${E(fmtTgl(a.tanggal))}</dd>
-        ${a.jam ? `<dt>Waktu</dt><dd>${E(a.jam)}${a.selesai ? "–" + E(a.selesai) : ""} WIB</dd>` : ""}
+  const jamTeks = (a) => (a.jam ? a.jam.replace(":", ".") + (a.jam_selesai ? "–" + a.jam_selesai.replace(":", ".") : "") + " WIB" : "");
+  const rentang = (a) => fmtTgl(a.tanggal) + (a.tanggal_selesai ? " – " + fmtTgl(a.tanggal_selesai) : "");
+  function detailAgenda(a, label) {
+    const link = FC.safeUrl(a.link);
+    FC.openModal(`<span class="eyebrow">${E(label)}</span><h2>${E(a.judul)}</h2>
+      <dl class="kv"><dt>Tanggal</dt><dd>${E(a.tanggal_selesai ? rentang(a) : hariNama(a.tanggal) + ", " + fmtTgl(a.tanggal))}</dd>
+        ${a.jam ? `<dt>Waktu</dt><dd>${E(jamTeks(a))}</dd>` : ""}
         ${a.format ? `<dt>Format</dt><dd>${E(a.format)}</dd>` : ""}${a.tempat ? `<dt>Tempat</dt><dd>${E(a.tempat)}</dd>` : ""}</dl>
-      ${a.isi ? `<p class="prose" style="margin-top:12px">${E(a.isi)}</p>` : ""}
+      ${a.isi ? `<p class="prose" style="margin-top:12px">${E(a.isi)}</p>` : ""}${a.publik === false ? '<p class="muted" style="margin-top:12px">Hanya terlihat oleh anggota.</p>' : ""}
       <div class="modal-actions"><a class="btn btn-primary" href="${E(linkGCal(a))}" target="_blank" rel="noopener">${FC.icon("cal")} Simpan ke Google Calendar</a>
         ${link ? `<a class="btn btn-ghost" href="${E(link)}" target="_blank" rel="noopener">${FC.icon("link")} Buka tautan</a>` : ""}</div>`, { label: a.judul });
   }
-  function hAgenda(el, ctx) {
-    const S = sumber(ctx);
-    const semua = S.agenda.filter((a) => keTgl(a.tanggal)).sort((a, b) => (a.tanggal + (a.jam || "")).localeCompare(b.tanggal + (b.jam || "")));
+  async function hAgenda(el, ctx) {
+    el.innerHTML = JUDUL_AGENDA(ctx) + `<section class="bso-section"><div class="wrap"><div class="skeleton" style="min-height:320px"></div></div></section>`;
+    const tunggu = el.querySelector(".skeleton");
+    let rows, galat;
+    try { rows = await ctx.umum.kegiatan(); } catch (e) { console.error(e); galat = e; }
+    if (!el.contains(tunggu)) return; // pengunjung sudah pindah halaman
+    if (galat) { tunggu.outerHTML = `<div class="empty bso-empty-sm"><p>${E(galat.message)}</p></div>`; return; }
+    gambarAgenda(el, ctx, rows);
+  }
+  const JUDUL_AGENDA = (ctx) => ctx.ui.judulHal("Agenda", "Agenda Kharisma", "Jadwal Ngaji Sains, Ngaji Online, Fun Fact, dan Program Ramadhan. Klik kegiatan untuk menyimpannya ke Google Calendar.");
+  function gambarAgenda(el, ctx, rows) {
+    const semua = rows.filter((a) => a.jenis !== "libur"), liburan = rows.filter((a) => a.jenis === "libur");
+    const JENIS = ctx.umum.jenis.filter((j) => j.id !== "libur");
+    const jenis = (a) => JENIS.find((j) => j.id === a.jenis) || { id: a.jenis, label: a.jenis || "Kegiatan" };
+    const dot = (j) => `<span class="kh-dot" aria-hidden="true"${/^#[0-9a-f]{6}$/i.test(j.warna || "") ? ` style="background:${j.warna}"` : ""}></span>`;
+    const akhir = (a) => a.tanggal_selesai || a.tanggal;
     if (!bulanAktif) {
       const now = new Date(), kini = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
-      const adaKini = semua.some((a) => a.tanggal.startsWith(kini));
-      const next = semua.find((a) => a.tanggal >= hariIni());
+      const adaKini = semua.some((a) => a.tanggal.slice(0, 7) <= kini && akhir(a).slice(0, 7) >= kini);
+      const next = semua.find((a) => akhir(a) >= hariIni());
       const d = !adaKini && next ? keTgl(next.tanggal) : now;
       bulanAktif = new Date(d.getFullYear(), d.getMonth(), 1);
     }
     const y = bulanAktif.getFullYear(), m = bulanAktif.getMonth(), kunci = `${y}-${pad(m + 1)}`;
-    const tampil = semua.filter((a) => !fJenis || jenis(a) === fJenis);
-    const diBulan = tampil.filter((a) => a.tanggal.startsWith(kunci));
-    const libur = (tg) => S.libur.find((l) => tg >= l.mulai && tg <= (l.selesai || l.mulai));
-    const jenisAda = Object.keys(JENIS).filter((k) => semua.some((a) => jenis(a) === k));
+    const jenisAda = JENIS.filter((j) => semua.some((a) => a.jenis === j.id));
+    if (!jenisAda.some((j) => j.id === fJenis)) fJenis = "";
+    const diBulan = semua.filter((a) => (!fJenis || a.jenis === fJenis) && a.tanggal.slice(0, 7) <= kunci && akhir(a).slice(0, 7) >= kunci);
+    const libur = (tg) => liburan.find((l) => tg >= l.tanggal && tg <= akhir(l));
 
     const awal = (new Date(y, m, 1).getDay() + 6) % 7, jml = new Date(y, m + 1, 0).getDate();
     let sel = "";
     for (let i = 0; i < awal; i++) sel += `<div class="kh-hari kosong" aria-hidden="true"></div>`;
     for (let d = 1; d <= jml; d++) {
-      const tg = `${kunci}-${pad(d)}`, ev = diBulan.filter((a) => a.tanggal === tg), lb = libur(tg);
+      const tg = `${kunci}-${pad(d)}`, ev = diBulan.filter((a) => a.tanggal <= tg && akhir(a) >= tg), lb = libur(tg);
       sel += `<div class="kh-hari${tg === hariIni() ? " hari-ini" : ""}${lb ? " libur" : ""}"${lb ? ` title="${E(lb.judul)}"` : ""}>
-        <span class="tgl">${d}</span>${lb && d === Math.max(1, keTgl(lb.mulai).getMonth() === m ? keTgl(lb.mulai).getDate() : 1) ? `<span class="kh-libur-lbl">${E(lb.judul)}</span>` : ""}
-        ${ev.map((a) => `<button type="button" class="kh-ev ${jenis(a)}" data-ev="${E(String(semua.indexOf(a)))}" title="${E(a.judul)}"><span class="dot" aria-hidden="true"></span><span class="t">${E(a.judul)}</span></button>`).join("")}</div>`;
+        <span class="tgl">${d}</span>${lb && (tg === lb.tanggal || d === 1) ? `<span class="kh-libur-lbl">${E(lb.judul)}</span>` : ""}
+        ${ev.map((a) => `<button type="button" class="kh-ev" data-ev="${semua.indexOf(a)}" title="${E(a.judul)}">${dot(jenis(a))}<span class="t">${E(a.judul)}</span></button>`).join("")}</div>`;
     }
-    const liburBulan = S.libur.filter((l) => (l.mulai || "").slice(0, 7) <= kunci && (l.selesai || l.mulai || "").slice(0, 7) >= kunci);
+    const liburBulan = liburan.filter((l) => l.tanggal.slice(0, 7) <= kunci && akhir(l).slice(0, 7) >= kunci);
 
-    el.innerHTML = ctx.ui.judulHal("Agenda", "Agenda Kharisma", "Jadwal Ngaji Sains, Ngaji Online, Fun Fact, dan Program Ramadhan. Klik kegiatan untuk menyimpannya ke Google Calendar.") + `
+    el.innerHTML = JUDUL_AGENDA(ctx) + `
       <section class="bso-section"><div class="wrap">
-        ${S.contoh ? `<p class="muted" style="margin-bottom:14px"><span class="contoh-tag">CONTOH</span> Agenda contoh untuk mode demo.</p>` : ""}
+        ${ctx.ui.demo ? `<p class="muted" style="margin-bottom:14px"><span class="contoh-tag">CONTOH</span> Agenda contoh untuk mode demo.</p>` : ""}
         <div class="bso-toolbar">
           <div class="kh-bulan"><button class="btn btn-ghost btn-sm" type="button" data-geser="-1" aria-label="Bulan sebelumnya">‹</button><h2 aria-live="polite">${BULAN[m]} ${y}</h2><button class="btn btn-ghost btn-sm" type="button" data-geser="1" aria-label="Bulan berikutnya">›</button><button class="btn btn-ghost btn-sm" type="button" data-kini>Bulan ini</button></div>
-          ${jenisAda.length > 1 ? `<div class="tabs" role="tablist" aria-label="Filter kegiatan"><button class="tab" role="tab" type="button" data-j="" aria-selected="${!fJenis}">Semua</button>${jenisAda.map((k) => `<button class="tab" role="tab" type="button" data-j="${k}" aria-selected="${fJenis === k}"><span class="kh-dot ${k}" aria-hidden="true"></span>${E(JENIS[k].judul)}</button>`).join("")}</div>` : ""}
+          ${jenisAda.length > 1 ? `<div class="tabs" role="tablist" aria-label="Filter kegiatan"><button class="tab" role="tab" type="button" data-j="" aria-selected="${!fJenis}">Semua</button>${jenisAda.map((j) => `<button class="tab" role="tab" type="button" data-j="${E(j.id)}" aria-selected="${fJenis === j.id}">${dot(j)}${E(j.label)}</button>`).join("")}</div>` : ""}
         </div>
         <div class="kh-kal" role="grid" aria-label="Kalender ${BULAN[m]} ${y}">
           ${HARI.map((h) => `<div class="kh-kal-head" role="columnheader">${h}</div>`).join("")}${sel}
         </div>
-        ${liburBulan.length ? `<p class="muted kh-libur-ket"><span class="kh-libur-swatch" aria-hidden="true"></span>${liburBulan.map((l) => `${E(l.judul)}: ${E(fmtTgl(l.mulai))}${l.selesai ? " – " + E(fmtTgl(l.selesai)) : ""}`).join(" · ")}. Tidak ada kegiatan.</p>` : ""}
-        <h3 class="form-section-title" style="margin-top:30px">Kegiatan ${BULAN[m]} ${y}</h3>
+        ${liburBulan.length ? `<p class="muted kh-libur-ket"><span class="kh-libur-swatch" aria-hidden="true"></span>${liburBulan.map((l) => `${E(l.judul)}: ${E(rentang(l))}`).join(" · ")}. Tidak ada kegiatan.</p>` : ""}
+        <h3 class="form-section-title" style="margin:30px 0 14px">Kegiatan ${BULAN[m]} ${y}</h3>
         ${diBulan.length ? `<div class="kh-list">${diBulan.map((a) => { const d = keTgl(a.tanggal); return `<button type="button" class="kh-list-item" data-ev="${semua.indexOf(a)}">
             <span class="kh-list-tgl"><b>${d.getDate()}</b><small>${HARI[(d.getDay() + 6) % 7]}</small></span>
-            <span class="kh-list-isi"><small><span class="kh-dot ${jenis(a)}" aria-hidden="true"></span>${E(JENIS[jenis(a)].judul)}${a.jam ? " · " + E(a.jam) + " WIB" : ""}${a.format ? " · " + E(a.format) : ""}</small><b>${E(a.judul)}</b>${a.tempat ? `<small>${E(a.tempat)}</small>` : ""}</span>
+            <span class="kh-list-isi"><small>${dot(jenis(a))}${E(jenis(a).label)}${a.tanggal_selesai ? " · sampai " + E(fmtTgl(a.tanggal_selesai)) : ""}${a.jam ? " · " + E(jamTeks(a)) : ""}${a.format ? " · " + E(a.format) : ""}</small><b>${E(a.judul)}</b>${a.tempat ? `<small>${E(a.tempat)}</small>` : ""}</span>
             ${FC.icon("arrow")}</button>`; }).join("")}</div>`
           : `<div class="empty bso-empty-sm"><p>${semua.length ? "Tidak ada kegiatan di bulan ini." : "Kalender kegiatan Kharisma sedang disusun. Pantau terus, ya!"}</p></div>`}
       </div></section>`;
-    el.querySelectorAll("[data-geser]").forEach((b) => b.onclick = () => { bulanAktif = new Date(y, m + Number(b.dataset.geser), 1); hAgenda(el, ctx); });
-    el.querySelector("[data-kini]").onclick = () => { const n = new Date(); bulanAktif = new Date(n.getFullYear(), n.getMonth(), 1); hAgenda(el, ctx); };
-    el.querySelectorAll("[data-j]").forEach((b) => b.onclick = () => { fJenis = b.dataset.j; hAgenda(el, ctx); });
-    el.querySelectorAll("[data-ev]").forEach((b) => b.onclick = () => detailAgenda(semua[+b.dataset.ev]));
+    el.querySelectorAll("[data-geser]").forEach((b) => b.onclick = () => { bulanAktif = new Date(y, m + Number(b.dataset.geser), 1); gambarAgenda(el, ctx, rows); });
+    el.querySelector("[data-kini]").onclick = () => { const n = new Date(); bulanAktif = new Date(n.getFullYear(), n.getMonth(), 1); gambarAgenda(el, ctx, rows); };
+    el.querySelectorAll("[data-j]").forEach((b) => b.onclick = () => { fJenis = b.dataset.j; gambarAgenda(el, ctx, rows); });
+    el.querySelectorAll("[data-ev]").forEach((b) => b.onclick = () => { const a = semua[+b.dataset.ev]; detailAgenda(a, jenis(a).label); });
   }
 
   /* =================================================================
@@ -211,10 +227,11 @@
 
   FC.bsoExt = {
     publik: [
-      { id: "ngaji-sains", judul: "Ngaji Sains", sub: "Arsip & rencana tema kajian", penuh: true, render: hNgajiSains },
-      { id: "agenda", judul: "Agenda", sub: "Kalender kegiatan bulanan", penuh: true, render: hAgenda },
-      { id: "fun-fact", judul: "Fun Fact", sub: "Fakta MIPA & ilmuwan Muslim", penuh: true, render: hFunFact }
+      { id: "ngaji-sains", judul: "Ngaji Sains", sub: "Arsip & rencana tema kajian", ikon: "book", penuh: true, render: hNgajiSains },
+      { id: "agenda", judul: "Agenda", sub: "Kalender kegiatan bulanan", ikon: "cal", penuh: true, render: hAgenda },
+      { id: "fun-fact", judul: "Fun Fact", sub: "Fakta MIPA & ilmuwan Muslim", ikon: "spark", penuh: true, render: hFunFact }
     ],
-    admin: []
+    admin: [],
+    kegiatan: kegiatanKajian
   };
 })();
