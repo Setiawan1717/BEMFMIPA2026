@@ -7,6 +7,8 @@
      #/rutin  → jadwal KOMIPA Rutin (cabor bergilir, libur UTS/UAS), komunitas cabor
      #/liga   → Liga MIPA: klasemen otomatis, jadwal & hasil, top skor, MVP, final
      #/atlet  → rubrik Atlet MIPA Bulan Ini + arsip
+   Jadwal latihan, laga Liga MIPA, dan masa libur juga tampil otomatis di
+   Kalender (fungsi kegiatan).
    Beranda mendapat bagian "Kenapa ikut KOMIPA" dan tombol cari teman main.
    Isi semua halaman di atas diatur di komipa/liga.js.
    Teks identitas dan program kerja ada di assets/js/bso-config.js.
@@ -309,12 +311,42 @@
       </div></div></section>`;
   }
 
+  /* =================================================================
+     KALENDER: isi liga.js menjadi acara baca-saja di Kalender dashboard.
+     Laga dengan cabor dan tanggal yang sama digabung jadi satu acara.
+     ================================================================= */
+  function kegiatan(ctx) {
+    const S = sumber(ctx), L = S.liga, namaLiga = L.nama || "Liga MIPA";
+    const tanda = (on) => (on ? "Contoh: " : "");
+    const liburDi = (t) => S.libur.some((l) => t >= l.mulai && t <= (l.selesai || l.mulai));
+    const latihan = S.rutin.filter((s) => keTgl(s.tanggal) && !s.batal && !liburDi(s.tanggal)).map((s) => ({
+      judul: `${tanda(S.contoh.rutin)}Latihan ${s.cabor}`, jenis: "latihan", tanggal: s.tanggal, jam: s.jam, selesai: s.selesai, tempat: s.tempat, href: "./#/rutin",
+      isi: [s.pelatih ? "Pelatih: " + tanpaContoh(s.pelatih) : "Latihan mandiri", s.catatan].filter(Boolean).join("\n") }));
+    const libur = S.libur.filter((l) => keTgl(l.mulai)).map((l) => ({
+      judul: `Libur ${l.judul}`, jenis: "libur", tanggal: l.mulai, tanggal_selesai: l.selesai, isi: "Tidak ada latihan KOMIPA Rutin.", href: "./#/rutin" }));
+
+    const grup = {};
+    (L.pertandingan || []).filter((m) => keTgl(m.tanggal) && Array.isArray(m.tim)).forEach((m) => { const k = [m.tanggal, m.cabor, isFinal(m)].join("|"); (grup[k] = grup[k] || []).push(m); });
+    const liga = Object.values(grup).map((ms) => {
+      ms.sort((a, b) => (a.jam || "").localeCompare(b.jam || ""));
+      const m = ms[0], c = (L.cabor || []).find((x) => x.id === m.cabor) || {};
+      return { judul: `${tanda(S.contoh.liga)}${isFinal(m) ? "Final " : ""}${namaLiga} ${c.nama || m.cabor}`, jenis: "liga", tanggal: m.tanggal, jam: m.jam, tempat: m.tempat, href: "./#/liga",
+        isi: ms.map((x) => `${x.jam ? x.jam + " · " : ""}${x.tim[0]} ${sudah(x) ? x.skor.join("–") : "vs"} ${x.tim[1]}`).join("\n") };
+    });
+    // Final yang baru punya tanggal (laganya belum ditulis di pertandingan)
+    const f = L.final;
+    if (f && keTgl(f.tanggal) && !(L.pertandingan || []).some((m) => isFinal(m) && m.tanggal === f.tanggal))
+      liga.push({ judul: `${tanda(S.contoh.liga)}Final ${namaLiga}`, jenis: "liga", tanggal: f.tanggal, jam: f.jam, selesai: f.selesai, tempat: f.tempat, isi: f.isi, href: "./#/liga" });
+    return [...latihan, ...liga, ...libur];
+  }
+
   FC.bsoExt = {
+    kegiatan,
     beranda,
     publik: [
-      { id: "rutin", judul: "Jadwal Latihan", sub: "KOMIPA Rutin tiap 2 minggu", penuh: true, render: hRutin },
-      { id: "liga", judul: "Liga MIPA", sub: "Klasemen, jadwal, top skor", penuh: true, render: hLiga },
-      { id: "atlet", judul: "Atlet MIPA", sub: "Atlet MIPA Bulan Ini", penuh: true, render: hAtlet }
+      { id: "rutin", ikon: "cal", judul: "Jadwal Latihan", sub: "KOMIPA Rutin tiap 2 minggu", penuh: true, render: hRutin },
+      { id: "liga", ikon: "trophy", judul: "Liga MIPA", sub: "Klasemen, jadwal, top skor", penuh: true, render: hLiga },
+      { id: "atlet", ikon: "user", judul: "Atlet MIPA", sub: "Atlet MIPA Bulan Ini", penuh: true, render: hAtlet }
     ],
     admin: []
   };

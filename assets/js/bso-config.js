@@ -114,6 +114,15 @@ window.FC_BSO = {
       deskripsi: "KOMIPA (Komite Olahraga FMIPA) adalah sub divisi Departemen Seniora BEM FMIPA UM yang menjadi komunitas olahraga mahasiswa FMIPA sepanjang tahun. Lewat latihan rutin bersama pelatih dari FIK, Liga MIPA antar-departemen, dan apresiasi atlet MIPA, kami menjadikan olahraga sebagai waktu refreshing di sela laprak, praktikum, dan tugas.",
       // Halaman khusus KOMIPA (Rutin, Liga MIPA, Atlet MIPA) ada di komipa/app.js, datanya di komipa/liga.js
       cta: { teks: "Lihat jadwal latihan", href: "#/rutin" },
+      tema: "hijau", // warna awal; pengurus bisa menggantinya di panel (Tema & Warna)
+      umum: {
+        menuKhusus: "Olahraga",
+        // Jadwal latihan dan Liga MIPA dari komipa/liga.js masuk otomatis ke Kalender dengan dua jenis ini
+        jenisKegiatan: [
+          { id: "latihan", label: "Latihan", gaya: "utama" },
+          { id: "liga", label: "Liga MIPA", gaya: "tegas" }
+        ]
+      },
       fokus: [
         { judul: "Latihan rutin", isi: "KOMIPA Rutin: olahraga bareng 2 minggu sekali, sekitar 2 jam, dengan cabor bergilir dan pelatih dari FIK. Libur saat UTS dan UAS." },
         { judul: "Liga antar-departemen", isi: "Liga MIPA: futsal, voli, dan badminton antar-departemen setiap Sabtu, lengkap dengan klasemen, top skor, MVP, dan final." },
