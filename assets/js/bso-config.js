@@ -74,6 +74,18 @@ window.FC_BSO = {
       // Halaman khusus Kharisma (Ngaji Sains, Agenda, Fun Fact) ada di kharisma/app.js, datanya di kharisma/kajian.js
       sembunyikan: ["galeri", "pengumuman", "daftar"],
       cta: { teks: "Lihat agenda", href: "#/agenda" },
+      tema: "hijau",
+      umum: {
+        kalenderHref: "#/agenda",
+        menuKhusus: "Kajian & Agenda",
+        jenisKegiatan: [
+          { id: "ngaji-sains", label: "Ngaji Sains", gaya: "utama" },
+          { id: "ngaji-online", label: "Ngaji Online", gaya: "lembut", warna: "#8FD3FF" },
+          { id: "fun-fact", label: "Fun Fact MIPA", gaya: "lembut", warna: "#FFB86B" },
+          { id: "ramadhan", label: "Program Ramadhan", gaya: "lembut", warna: "#F49AC1" },
+          { id: "kegiatan", label: "Kegiatan lain", gaya: "lembut", warna: "#C9BFFF" }
+        ]
+      },
       fokus: [
         { judul: "Kajian sains dan iman", isi: "Ngaji Sains dan Ngaji Online: membahas ayat-ayat kauniyah bersama ustadz dan dosen MIPA, plus tajwid dan sejarah Islam." },
         { judul: "Konten kreatif", isi: "Fun Fact MIPA di Instagram: fakta seputar MIPA dari sudut pandang Islam dan kisah ilmuwan Muslim di tiap bidang." },
@@ -129,6 +141,15 @@ window.FC_BSO = {
       // Halaman khusus GSC-5 (Panggung, Ikut Nyanyi, Bareng ASWA) ada di gsc5/app.js, datanya di gsc5/panggung.js
       sembunyikan: ["galeri", "pengumuman", "daftar"],
       cta: { teks: "Lihat jadwal tampil", href: "#/panggung" },
+      tema: "ungu", // warna awal; pengurus bisa menggantinya di panel (Tema & Warna)
+      umum: {
+        menuKhusus: "Nyanyi Bareng",
+        // Jadwal dari gsc5/panggung.js masuk otomatis ke Kalender dengan dua jenis ini
+        jenisKegiatan: [
+          { id: "tampil", label: "Tampil", gaya: "utama" },
+          { id: "latihan", label: "Latihan", gaya: "lembut" }
+        ]
+      },
       // kontak: { whatsapp: "08xxxxxxxxxx", narahubung: "Nama", instagram: "gsc5.fmipaum" },
       //   → nomor WhatsApp dipakai tombol "Kirim ke WhatsApp" di halaman Ikut Nyanyi
       fokus: [
