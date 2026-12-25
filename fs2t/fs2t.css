@@ -116,5 +116,6 @@
 
 /* Dashboard umum: Beranda dan Ringkasan panel */
 .ft-berikut { margin-top: 16px; }
+.um-sec .ft-alur ~ .um-semua { gap: 10px; flex-wrap: wrap; }
 .ft-panel { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 32px; }
 .ft-panel .ft-sambung { padding: 18px; min-width: 0; }
