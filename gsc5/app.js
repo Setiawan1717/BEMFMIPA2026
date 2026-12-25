@@ -7,6 +7,7 @@
      #/panggung     → jadwal tampil di acara fakultas + latihan menjelang tampil
      #/ikut-nyanyi  → anggota inti & lepas, keuntungan, pilih acara → pesan WhatsApp
      #/bareng-aswa  → pembagian fokus & kolaborasi dengan ASWA
+   Jadwal di panggung.js juga tampil otomatis di Kalender (fungsi kegiatan).
    Isi jadwal diatur di gsc5/panggung.js. Teks identitas, program kerja,
    dan nomor WhatsApp narahubung (kontak.whatsapp) ada di assets/js/bso-config.js.
 
@@ -256,11 +257,23 @@
       </div></section>`;
   }
 
+  /* Jadwal tampil & latihan di panggung.js → acara baca-saja di Kalender dashboard */
+  function kegiatan(ctx) {
+    const S = sumber(ctx), awalan = S.contoh ? "Contoh: " : "";
+    return S.list.flatMap((a) => [
+      { judul: awalan + a.acara, jenis: "tampil", tanggal: a.tanggal, jam: a.jam, tempat: a.tempat, href: "./#/panggung",
+        isi: [(a.lagu || []).length ? "Lagu: " + a.lagu.join(", ") : "", a.catatan].filter(Boolean).join("\n") },
+      ...(a.latihan || []).filter((l) => keTgl(l.tanggal)).map((l) => ({
+        judul: `${awalan}Latihan ${a.acara}`, jenis: "latihan", tanggal: l.tanggal, jam: l.jam, tempat: l.tempat, href: "./#/panggung" }))
+    ]);
+  }
+
   FC.bsoExt = {
+    kegiatan,
     publik: [
-      { id: "panggung", judul: "Panggung", sub: "Jadwal tampil & latihan", penuh: true, render: hPanggung },
-      { id: "ikut-nyanyi", judul: "Ikut Nyanyi", sub: "Tanpa audisi, pilih acaramu", penuh: true, render: hIkutNyanyi },
-      { id: "bareng-aswa", judul: "Bareng ASWA", sub: "Lengan vokal ASWA", penuh: true, render: hBarengAswa }
+      { id: "panggung", ikon: "mega", judul: "Panggung", sub: "Jadwal tampil & latihan", penuh: true, render: hPanggung },
+      { id: "ikut-nyanyi", ikon: "users", judul: "Ikut Nyanyi", sub: "Tanpa audisi, pilih acaramu", penuh: true, render: hIkutNyanyi },
+      { id: "bareng-aswa", ikon: "heart", judul: "Bareng ASWA", sub: "Lengan vokal ASWA", penuh: true, render: hBarengAswa }
     ],
     admin: []
   };

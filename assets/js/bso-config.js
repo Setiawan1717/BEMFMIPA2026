@@ -127,6 +127,15 @@ window.FC_BSO = {
       // Halaman khusus GSC-5 (Panggung, Ikut Nyanyi, Bareng ASWA) ada di gsc5/app.js, datanya di gsc5/panggung.js
       sembunyikan: ["galeri", "pengumuman", "daftar"],
       cta: { teks: "Lihat jadwal tampil", href: "#/panggung" },
+      tema: "ungu", // warna awal; pengurus bisa menggantinya di panel (Tema & Warna)
+      umum: {
+        menuKhusus: "Nyanyi Bareng",
+        // Jadwal dari gsc5/panggung.js masuk otomatis ke Kalender dengan dua jenis ini
+        jenisKegiatan: [
+          { id: "tampil", label: "Tampil", gaya: "utama" },
+          { id: "latihan", label: "Latihan", gaya: "lembut" }
+        ]
+      },
       // kontak: { whatsapp: "08xxxxxxxxxx", narahubung: "Nama", instagram: "gsc5.fmipaum" },
       //   → nomor WhatsApp dipakai tombol "Kirim ke WhatsApp" di halaman Ikut Nyanyi
       fokus: [
