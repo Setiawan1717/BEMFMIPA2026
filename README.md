@@ -28,6 +28,7 @@ fmipa-connect/
 ├── tools/bso-template/   ← cetakan halaman sub divisi baru
 ├── supabase/schema.sql   ← tabel, keamanan (RLS), dan fungsi database
 ├── supabase/bso.sql      ← tabel & hak akses sub divisi
+├── supabase/bso-umum.sql ← tabel dashboard umum sub divisi
 └── supabase/bso/         ← tabel khusus tiap sub divisi (salin dari _template.sql)
 ```
 
@@ -119,6 +120,41 @@ Hanya admin pusat yang bisa menambah atau mencabut admin sub divisi.
 
 Akun demo (mode demo): `komipa@demo.id`, `gsc5@demo.id`, `aswa@demo.id`, `kharisma@demo.id`, `fs2t@demo.id`,
 `science-entrepreneur@demo.id`, dan `kadep.seniora@demo.id`, semuanya dengan kata sandi `demo123`.
+
+### Dashboard umum sub divisi
+
+Beranda bergaya BEM, Tentang, Kalender, Link Kegiatan, Berita Acara, Pengumuman anggota, panel pengurus, dan **Tema & Warna**. Satu mesin dipakai bersama; aktif hanya di folder yang memuat berkasnya.
+
+| Berkas | Isi |
+|---|---|
+| `assets/js/bso-umum.js` | halaman publik, menu, kalender, tema |
+| `assets/js/bso-umum-data.js` | simpan/baca data (Supabase atau demo) |
+| `assets/js/bso-umum-panel.js` | panel pengurus (khusus `admin.html`) |
+| `assets/css/bso-umum.css` | gaya halaman publik dan panel |
+| `supabase/bso-umum.sql` | tabel `bso_profil`, `bso_kegiatan`, `bso_link`, `bso_berita_acara`, `bso_kabar`, `bso_anggota` (kolom `bso` = slug) dan RLS-nya |
+
+**Database.** Jalankan `supabase/bso-umum.sql` di SQL Editor setelah `schema.sql` dan `bso.sql`. Biarkan *Confirm email* menyala: hak baca anggota dicocokkan dari email akun yang sudah dikonfirmasi.
+
+**Memasang di satu folder** (jangan pakai `buat-bso.py` untuk folder yang punya berkas khusus, karena HTML-nya ditulis ulang):
+
+1. Di `index.html` dan `admin.html`, setelah `bso.css` dan sebelum CSS khusus: `<link rel="stylesheet" href="../assets/css/bso-umum.css?v=20261225a">`
+2. Setelah `ui.js` dan sebelum `app.js`: `bso-umum-data.js`, lalu `bso-umum.js`; di `admin.html` tambah `bso-umum-panel.js`.
+3. Naikkan `?v=` untuk `bso-config.js` dan `bso-page.js`.
+
+**Setelan** ditulis di entri sub divisi pada `bso-config.js`: `tema`, `umum`, dan isian profil (daftar lengkap di komentar atas berkas itu). Isian yang disimpan pengurus di panel menang atas `bso-config.js`.
+
+**Sambungan di `<slug>/app.js`** (`FC.bsoExt`, semua opsional):
+
+| Nama | Guna |
+|---|---|
+| `publik: [{ id, judul, sub, menu, penuh, ikon, render(el, ctx) }]` | halaman khusus; tampil di menu dan Beranda. Lebih dari 2 halaman dikumpulkan dalam satu menu |
+| `admin: [{ id, judul, ikon, grup, lencana(ctx), render(el, ctx) }]` | menu tambahan di panel; `lencana` mengembalikan angka |
+| `beranda(el, ctx)`, `ringkasan(el, ctx)` | bagian tambahan di Beranda dan di Ringkasan panel |
+| `kegiatan(ctx)` atau `acara(ctx)` | acara baca-saja untuk Kalender: `[{ judul, tanggal, tanggal_selesai, jam, selesai, tempat, jenis, format, isi, link, href }]` (boleh `async`) |
+
+Id bawaan yang tidak boleh dipakai halaman khusus: publik `tentang program kalender link berita-acara kabar kontak`, panel `ringkasan kalender link berita kabar anggota pendaftaran pengumuman profil tema`.
+`ctx.ui` tidak berubah. Tambahan: `ctx.anggota` (benar bila yang masuk adalah anggota) dan `ctx.umum`, misalnya `await ctx.umum.kegiatan()`, `ctx.umum.kalender(el, { rows })`, `await ctx.umum.daftar("link")`. `ctx.umum` tidak ada di folder yang belum memasang dashboard.
+Di CSS khusus, pakai variabel warna (`--lime --cream --text --muted --dim --line --line-2 --glass --bg-2 --bg-deep --ink`), jangan kode warna langsung, supaya ikut berganti saat tema diubah.
 
 ### Science Entrepreneur: Unit Usaha, member, dan poin SE
 

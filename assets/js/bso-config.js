@@ -24,8 +24,29 @@
      sembunyikan: ["galeri", "pengumuman", "daftar"] → halaman bawaan yang tidak dipakai
                (tab admin Pendaftaran/Pengumuman ikut tersembunyi),
      cta:      { teks, href } → tombol utama di Beranda (bawaan: Daftar)
+
+   DASHBOARD UMUM (hanya di folder yang memuat bso-umum.js; semua opsional dan
+   sebagian besar juga bisa diisi pengurus lewat panel. Panduan: README.md)
+     tema: "marun" | "hijau" | "biru" | "ungu"  atau warna sendiri:
+           { latar: "#510D0D", kartu: "#8B1E1A", tombol: "#E7B443", tulisan: "#F3DCA0" }
+           (warna awal; tema yang disimpan pengurus di panel selalu menang)
+     periode: "2027", visi: "…", misi: ["…"], nilai: [{ judul, isi }],
+     prestasi: [{ peringkat, lomba, tahun, nama, prodi, foto }],
+     sponsor:  [{ nama, logo, url, ukuran: "besar" | "kecil" }],
+     video: "https://youtu.be/…", fotoBersama: "…",
+     umum: {
+       sembunyikan: ["kalender", "link", "berita-acara", "kabar", "kontak"],   → halaman publik yang tidak dipakai
+       berandaSembunyikan: ["video", "program", "khas", "kalender", "prestasi", "layanan", "kontak", "sponsor"],
+       panelSembunyikan: ["kalender", "link", "berita", "kabar", "anggota"],    → menu panel yang tidak dipakai
+       kalenderHref: "#/agenda",            → pakai halaman kalender sendiri dari app.js
+       menuKhusus: "Program Kami",          → nama menu untuk halaman khusus (bila lebih dari 2)
+       jenisKegiatan: [{ id: "latihan", label: "Latihan", gaya: "utama" | "lembut" | "tegas" | "garis", warna: "#hex" }]
+           → ditambahkan ke jenis bawaan (kegiatan, rapat, tenggat, libur);
+             id yang sama mengganti bawaan, pakai: false menghapusnya
+     }
    ===================================================================== */
 window.FC_BSO = {
+  periode: "2027", // periode bersama semua sub divisi (dashboard umum)
   daftar: [
     {
       slug: "science-entrepreneur",
