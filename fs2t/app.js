@@ -12,6 +12,11 @@
    Isi jadwal, arsip, bank ide, dan nomor WA diatur di fs2t/riset.js.
    Teks identitas dan program kerja ada di assets/js/bso-config.js.
 
+   Tersambung ke dashboard umum (bso-umum.js):
+     - kelas di riset.js otomatis tampil di Kalender;
+     - kegiatan berjenis "Kelas Publikasi" yang ditambah pengurus di panel
+       (menu Kalender) otomatis tampil di halaman Kelas Publikasi.
+
    Setiap render(el, ctx) menerima:
      el   → elemen tempat menggambar isi
      ctx  → { slug, bso, info, user, profil, admin, D, root, ui, refresh() }
@@ -22,11 +27,24 @@
   const E = FC.esc;
   const R = window.FS2T || { kelas: [], riset101: [], bankIde: [] };
 
+  // Kelas yang ditambahkan pengurus lewat Kalender di panel (hanya yang terbuka untuk umum)
+  let kelasPanel = [];
+  async function muatKelasPanel(ctx) {
+    if (!ctx.umum) return;
+    try {
+      kelasPanel = (await ctx.umum.daftar("kegiatan")).filter((k) => k.jenis === "kelas" && k.publik !== false).map((k) => ({
+        tanggal: k.tanggal, jam: (k.jam || "").replace(":", "."), selesai: (k.jam_selesai || "").replace(":", "."),
+        topik: k.judul, tempat: k.tempat || k.format, isi: k.isi, link: k.link
+      }));
+    } catch (e) { console.warn(e.message); }
+  }
+
   // Di mode demo, daftar yang masih kosong diisi data contoh dari riset.js
   function sumber(ctx) {
     const c = ctx.ui.demo && typeof R.contoh === "function" ? R.contoh() : null;
     const pilih = (k) => ((R[k] || []).length ? { list: R[k], contoh: false } : { list: (c && c[k]) || [], contoh: !!(c && (c[k] || []).length) });
-    return { kelas: pilih("kelas"), riset101: pilih("riset101"), bankIde: pilih("bankIde") };
+    const kelas = kelasPanel.length ? { list: (R.kelas || []).concat(kelasPanel), contoh: false } : pilih("kelas");
+    return { kelas, riset101: pilih("riset101"), bankIde: pilih("bankIde") };
   }
   const tagContoh = (s) => (s.contoh ? ' <span class="contoh-tag">CONTOH</span>' : "");
 
@@ -134,6 +152,10 @@
   ];
   let lihatLalu = false;
   function hKelas(el, ctx) {
+    gambarKelas(el, ctx);
+    muatKelasPanel(ctx).then(() => { if (kelasPanel.length && /^#\/kelas/.test(location.hash)) gambarKelas(el, ctx); });
+  }
+  function gambarKelas(el, ctx) {
     const S = sumber(ctx);
     const kini = hariIni();
     const semua = S.kelas.list.filter((k) => k.tanggal).slice().sort((a, b) => a.tanggal.localeCompare(b.tanggal));
@@ -147,6 +169,7 @@
           <b>${E(k.topik || "Kelas Publikasi")}</b>
           <small>${E([hariNama(k.tanggal), k.jam ? k.jam + (k.selesai ? "–" + k.selesai : "") + " WIB" : "", k.tempat].filter(Boolean).join(" · "))}</small>
           ${k.pemateri ? `<small>${FC.icon("user")} ${E(k.pemateri)}</small>` : ""}
+          ${k.isi ? `<small>${E(k.isi)}</small>` : ""}
         </div>
         ${akan ? `<div class="ft-aksi">${l ? `<a class="btn btn-primary btn-sm" href="${E(l)}" target="_blank" rel="noopener">Ikut kelas</a>` : ""}<a class="btn btn-ghost btn-sm" href="${E(gcal(k))}" target="_blank" rel="noopener">${FC.icon("cal")} Simpan</a></div>` : ""}
       </article>`;
@@ -174,7 +197,7 @@
             <div class="ft-r101-bawah">${r.tanggal ? `<small>${E(fmtTgl(r.tanggal))}</small>` : "<span></span>"}${u ? `<a class="hl" href="${E(u)}" target="_blank" rel="noopener">Lihat</a>` : ""}</div></article>`; }).join("")}</div>`
           : `<div class="empty bso-empty-sm"><p>Konten Riset 101 pertama segera tayang di Instagram.</p></div>`}
       </div></section>`;
-    const l = el.querySelector("[data-lalu]"); if (l) l.onclick = () => { lihatLalu = !lihatLalu; hKelas(el, ctx); };
+    const l = el.querySelector("[data-lalu]"); if (l) l.onclick = () => { lihatLalu = !lihatLalu; gambarKelas(el, ctx); };
   }
 
   /* =================================================================
@@ -333,13 +356,57 @@
       </div></section>`;
   }
 
+  /* =================================================================
+     SAMBUNGAN KE DASHBOARD UMUM: Beranda, Kalender, Ringkasan panel
+     ================================================================= */
+  const kelasBerikut = (S) => S.kelas.list.filter((k) => k.tanggal && k.tanggal >= hariIni()).sort((a, b) => a.tanggal.localeCompare(b.tanggal))[0];
+
+  // Beranda: alur riset 4 langkah + kelas terdekat
+  async function berandaFs2t(el, ctx) {
+    await muatKelasPanel(ctx);
+    const S = sumber(ctx), k = kelasBerikut(S);
+    el.innerHTML = `<section class="section um-sec"><div class="wrap">
+      <div class="section-head split"><div><span class="eyebrow">Alur riset</span><h2 style="margin-top:14px">Dari ide <em>sampai terbit</em></h2></div><p>Semua kegiatan FS2T dirangkai jadi satu alur. Masuk dari langkah mana pun yang kamu butuhkan.</p></div>
+      <ol class="ft-alur">${ALUR.map(([j, ik, t, l], i) => `<li>
+        <span class="ft-ikon">${FC.icon(ik)}</span><span class="ft-no">${pad(i + 1)}</span><h3>${E(j)}</h3><p>${E(t)}</p>
+        <span class="ft-link">${l.map(([n, h]) => `<a class="hl" href="${E(h === "#research-day" ? "#/alur" : h)}">${E(n)}</a>`).join("")}</span></li>`).join("")}</ol>
+      ${k ? `<a class="ft-sambung ft-berikut" href="#/kelas"><span class="ft-ikon">${FC.icon("cap")}</span>
+        <span><small>Kelas Publikasi berikutnya${tagContoh(S.kelas)}</small><b>${E(k.topik || "Kelas Publikasi")}</b><small>${E([hariNama(k.tanggal) + ", " + fmtTgl(k.tanggal), k.jam ? k.jam + " WIB" : "", k.tempat].filter(Boolean).join(" · "))}</small></span>${FC.icon("arrow")}</a>` : ""}
+      <div class="um-semua"><a class="btn btn-ghost" href="#/alur">Lihat alur lengkap ${FC.icon("arrow")}</a> <a class="btn btn-ghost" href="#/keuntungan">Keuntungan ikut FS2T ${FC.icon("arrow")}</a></div>
+    </div></section>`;
+  }
+
+  // Kalender: kelas dari riset.js (yang diisi lewat panel sudah ada di kalender)
+  function kegiatanFs2t(ctx) {
+    const c = ctx.ui.demo && !(R.kelas || []).length && !kelasPanel.length && typeof R.contoh === "function";
+    return (c ? R.contoh().kelas : R.kelas || []).map((k) => ({
+      judul: (c ? "Contoh: " : "") + (k.topik || "Kelas Publikasi"), tanggal: k.tanggal, jam: k.jam, selesai: k.selesai, tempat: k.tempat, jenis: "kelas",
+      isi: k.pemateri ? "Pemateri: " + k.pemateri.replace(/^Contoh: /, "") : "", link: k.link === "#" ? "" : k.link, href: "./#/kelas"
+    }));
+  }
+
+  // Ringkasan panel: keadaan program FS2T
+  async function ringkasanFs2t(el, ctx) {
+    await muatKelasPanel(ctx);
+    const S = sumber(ctx), k = kelasBerikut(S), ide = S.bankIde.list.filter((i) => (i.status || "terbuka") === "terbuka").length;
+    const kartu = (ik, label, isi, ket, href) => `<a class="ft-sambung" href="${href}"><span class="ft-ikon">${FC.icon(ik)}</span><span><small>${label}</small><b>${E(isi)}</b><small>${E(ket)}</small></span></a>`;
+    el.innerHTML = `<div class="sec-h"><h2>Program FS2T</h2></div><div class="ft-panel">
+      ${kartu("cap", "Kelas berikutnya" + (k ? tagContoh(S.kelas) : ""), k ? k.topik || "Kelas Publikasi" : "Belum dijadwalkan", k ? fmtTgl(k.tanggal) : "Tambah di Kalender, jenis Kelas Publikasi", "#/kalender")}
+      ${kartu("edit", "Klinik Naskah", R.klinikBuka ? "Sedang dibuka" : "Belum dibuka", "Lihat halaman Klinik", "./#/klinik")}
+      ${kartu("search", "Bank Ide Riset" + tagContoh(S.bankIde), ide + " topik terbuka", "Lihat halaman Bank Ide", "./#/bank-ide")}
+    </div>`;
+  }
+
   FC.bsoExt = {
+    beranda: berandaFs2t,
+    kegiatan: async (ctx) => { await muatKelasPanel(ctx); return kegiatanFs2t(ctx); },
+    ringkasan: ringkasanFs2t,
     publik: [
-      { id: "alur", judul: "Alur Riset", sub: "Belajar sampai terbit", penuh: true, render: hAlur },
-      { id: "kelas", judul: "Kelas Publikasi", sub: "Jadwal kelas & Riset 101", penuh: true, render: hKelas },
-      { id: "klinik", judul: "Klinik Naskah", sub: "Pendampingan naskah", penuh: true, render: hKlinik },
-      { id: "bank-ide", judul: "Bank Ide Riset", sub: "Topik riset & cari tim", penuh: true, render: hBankIde },
-      { id: "keuntungan", judul: "Keuntungan", sub: "Peran & apa yang kamu dapat", penuh: true, render: hKeuntungan }
+      { id: "alur", ikon: "flag", judul: "Alur Riset", sub: "Belajar sampai terbit", penuh: true, render: hAlur },
+      { id: "kelas", ikon: "cap", judul: "Kelas Publikasi", sub: "Jadwal kelas & Riset 101", penuh: true, render: hKelas },
+      { id: "klinik", ikon: "edit", judul: "Klinik Naskah", sub: "Pendampingan naskah", penuh: true, render: hKlinik },
+      { id: "bank-ide", ikon: "search", judul: "Bank Ide Riset", sub: "Topik riset & cari tim", penuh: true, render: hBankIde },
+      { id: "keuntungan", ikon: "spark", judul: "Keuntungan", sub: "Peran & apa yang kamu dapat", penuh: true, render: hKeuntungan }
     ],
     admin: []
   };
