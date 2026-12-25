@@ -176,6 +176,15 @@ window.FC_BSO = {
       // Halaman khusus ASWA (Studio, Kirim Karya, Panggung, Keuntungan) ada di aswa/app.js, datanya di aswa/karya.js
       sembunyikan: ["galeri", "pengumuman", "daftar"],
       cta: { teks: "Kirim karyamu", href: "#/kirim-karya" },
+      tema: "marun", // warna awal; pengurus bisa menggantinya di panel (Tema & Warna)
+      umum: {
+        menuKhusus: "Ruang Berkarya",
+        // Jadwal dari aswa/karya.js masuk otomatis ke Kalender dengan dua jenis ini
+        jenisKegiatan: [
+          { id: "panggung", label: "Open Panggung", gaya: "utama" },
+          { id: "studio", label: "Studio", gaya: "lembut" }
+        ]
+      },
       fokus: [
         { judul: "Latihan bergilir", isi: "Studio ASWA: tiap minggu ada latihan dengan bidang yang bergantian, jadi tiap bidang cukup sebulan sekali." },
         { judul: "Upload karya", isi: "Siapa pun warga MIPA boleh mengirim karyanya, dari lagu, puisi, dan tari sampai gambar, desain, atau video." },

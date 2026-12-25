@@ -1,5 +1,12 @@
 /* ASWA — gaya khusus halaman Studio, Kirim Karya, Panggung, Keuntungan (hanya dimuat di folder ini) */
-:root { --as-tari: #F49AC1; --as-teater: #FFB86B; --as-musik: #8FD3FF; --as-rupa: var(--lime); }
+/* Warna bidang dicampur warna tulisan supaya tetap terbaca di tema terang maupun gelap */
+:root { --as-tari: color-mix(in srgb, #F49AC1 55%, var(--text)); --as-teater: color-mix(in srgb, #FFB86B 55%, var(--text)); --as-musik: color-mix(in srgb, #8FD3FF 55%, var(--text)); --as-rupa: var(--lime); }
+
+/* Beranda: yang terdekat di ASWA */
+.as-dekat { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.as-dekat-kartu { padding: 22px; border-radius: var(--r); border: 1px solid var(--line); background: var(--glass); display: grid; gap: 10px; grid-template-rows: auto auto 1fr auto; justify-items: start; }
+.as-dekat-kartu h3 { font-family: var(--serif); font-size: 1.35rem; font-weight: 600; }
+.as-dekat-kartu p { color: var(--muted); font-size: .92rem; }
 
 .as-alur-ikon { width: 42px; height: 42px; border-radius: 12px; display: inline-grid; place-items: center; color: var(--lime); background: color-mix(in srgb, var(--lime) 10%, transparent); border: 1px solid var(--line-2); flex: none; }
 .as-alur-ikon svg { width: 20px; height: 20px; }

@@ -8,6 +8,8 @@
      #/kirim-karya  → alur Upload Karya Warga MIPA + Spotlight Instagram
      #/panggung     → Open Panggung, Segmen Puncak di Character Building, alur setahun
      #/keuntungan   → keuntungan ikut ASWA + kenapa tidak berat
+   Beranda mendapat bagian "Yang terdekat" (fungsi beranda), dan jadwal di karya.js
+   tampil otomatis di Kalender (fungsi kegiatan).
    Isi jadwal, link formulir, dan spotlight diatur di aswa/karya.js.
    Teks identitas dan program kerja ada di assets/js/bso-config.js.
 
@@ -260,12 +262,45 @@
       </div></section>`;
   }
 
+  /* =================================================================
+     SAMBUNGAN DASHBOARD UMUM: Kalender & Beranda
+     ================================================================= */
+  /* Jadwal Studio & Open Panggung di karya.js → acara baca-saja di Kalender */
+  function kegiatan(ctx) {
+    const S = sumber(ctx), awalan = (s) => (s.contoh ? "Contoh: " : "");
+    return S.studio.list.map((s) => ({
+      judul: `${awalan(S.studio)}Studio ${bidangDari(s.bidang).nama}`, jenis: "studio", tanggal: s.tanggal, jam: s.jam, selesai: s.selesai, tempat: s.tempat, href: "./#/studio",
+      isi: [s.materi ? "Materi: " + s.materi : "", s.pelatih ? "Pelatih: " + s.pelatih.replace(/^Contoh:\s*/, "") : ""].filter(Boolean).join("\n") }))
+      .concat(S.panggung.list.map((p) => ({
+        judul: awalan(S.panggung) + p.judul, jenis: "panggung", tanggal: p.tanggal, jam: p.jam, tempat: p.tempat, link: p.video === "#" ? "" : p.video, href: "./#/panggung",
+        isi: [p.isi, (p.penampil || []).length ? "Penampil: " + p.penampil.join(", ") : ""].filter(Boolean).join("\n") })));
+  }
+
+  function beranda(el, ctx) {
+    const S = sumber(ctx), kini = hariIni();
+    const berikut = (s) => s.list.filter((x) => x.tanggal && x.tanggal >= kini).sort((a, b) => a.tanggal.localeCompare(b.tanggal))[0];
+    const waktu = (x) => [`${hariNama(x.tanggal)}, ${fmtTgl(x.tanggal)}`, x.jam ? x.jam + " WIB" : "", x.tempat].filter(Boolean).join(" · ");
+    const st = berikut(S.studio), pg = berikut(S.panggung);
+    const kartu = (ikon, label, judul, teks, id, tombol, utama) => `<article class="as-dekat-kartu"><span class="as-alur-ikon">${FC.icon(ikon)}</span>
+      <div><span class="eyebrow">${label}</span><h3 style="margin-top:8px">${E(judul)}</h3></div><p>${E(teks)}</p>
+      <a class="btn ${utama ? "btn-primary" : "btn-ghost"} btn-sm" href="#/${id}">${E(tombol)} ${FC.icon("arrow")}</a></article>`;
+    el.innerHTML = `<section class="section um-sec" data-sec="aswa-dekat"><div class="wrap">
+      <div class="section-head split"><div><span class="eyebrow">Ruang berkarya</span><h2 style="margin-top:14px">Yang <em>terdekat</em></h2></div><p>Ikut latihan, tonton panggungnya, atau kirim karyamu.</p></div>
+      <div class="as-dekat">
+        ${kartu("cal", "Studio berikutnya" + (st ? tagContoh(S.studio) : ""), st ? "Studio " + bidangDari(st.bidang).nama : "Jadwal sedang disusun", st ? waktu(st) : "Jadwal Studio ASWA diumumkan di awal periode.", "studio", "Lihat jadwal Studio")}
+        ${kartu("mega", "Open Panggung berikutnya" + (pg ? tagContoh(S.panggung) : ""), pg ? pg.judul : "Jadwal segera diumumkan", pg ? waktu(pg) : "Jadwal diumumkan bersama kalender ASWA di awal periode.", "panggung", "Lihat Panggung")}
+        ${kartu("up", "Kirim karya", "Karyamu bisa naik panggung", "Lagu, puisi, tari, gambar, desain, atau video. Semua warga MIPA boleh ikut.", "kirim-karya", "Kirim karyamu", true)}
+      </div></div></section>`;
+  }
+
   FC.bsoExt = {
+    kegiatan,
+    beranda,
     publik: [
-      { id: "studio", judul: "Studio", sub: "Latihan bergilir per bidang", penuh: true, render: hStudio },
-      { id: "kirim-karya", judul: "Kirim Karya", sub: "Upload karya & spotlight", penuh: true, render: hKirimKarya },
-      { id: "panggung", judul: "Panggung", sub: "Open panggung & segmen puncak", penuh: true, render: hPanggung },
-      { id: "keuntungan", judul: "Keuntungan", sub: "Apa yang kamu dapat", penuh: true, render: hKeuntungan }
+      { id: "studio", ikon: "cal", judul: "Studio", sub: "Latihan bergilir per bidang", penuh: true, render: hStudio },
+      { id: "kirim-karya", ikon: "up", judul: "Kirim Karya", sub: "Upload karya & spotlight", penuh: true, render: hKirimKarya },
+      { id: "panggung", ikon: "mega", judul: "Panggung", sub: "Open panggung & segmen puncak", penuh: true, render: hPanggung },
+      { id: "keuntungan", ikon: "heart", judul: "Keuntungan", sub: "Apa yang kamu dapat", penuh: true, render: hKeuntungan }
     ],
     admin: []
   };
